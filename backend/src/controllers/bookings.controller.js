@@ -119,7 +119,7 @@ const createBooking = async (req, res) => {
 
     // Membership logic
     const membership = walkInName ? null : await prisma.membership.findUnique({ where: { userId: req.user.id } });
-    if (membership && membership.isActive && (!membership.endDate || membership.endDate > new Date())) {
+    if (require('../lib/membership').active(membership)) {
       if (membership.tier === 'SILVER') membershipDiscount = basePrice * 0.10;
       if (membership.tier === 'GOLD') membershipDiscount = basePrice * 0.20;
     }

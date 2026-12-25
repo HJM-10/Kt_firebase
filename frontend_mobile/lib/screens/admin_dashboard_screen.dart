@@ -1,4 +1,5 @@
 import '../utils/membership.dart';
+import 'member_check_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -880,6 +881,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         const SizedBox(height: 24),
         _module('Sports catalogue', 'Manage your sports and categories',
             ArenaSymbol.court, const AdminSportsScreen()),
+        _module('Verify membership', 'Scan a member QR or check an ID',
+            ArenaSymbol.user, const MemberCheckScreen()),
         _module('Customers & staff', 'Accounts, roles and access',
             ArenaSymbol.user, const AdminUsersScreen()),
         _module('Tournaments', 'Teams, registration and results',

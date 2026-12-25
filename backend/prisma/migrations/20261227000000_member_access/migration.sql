@@ -1,0 +1,2 @@
+ALTER TABLE Membership ADD COLUMN suspendedAt DATETIME(3) NULL;
+ALTER TABLE MembershipChange ADD COLUMN adminId INTEGER NULL;

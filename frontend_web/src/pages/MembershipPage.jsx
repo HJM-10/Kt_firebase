@@ -37,9 +37,9 @@ export default function MembershipPage() {
 
   return <div><div className="page-header"><h1 className="page-title">Membership</h1><p className="page-subtitle">Your arena membership card and booking benefits</p></div>
 
-    {membership && <div className="card mb-24"><h2>{membership.tier}</h2><p>{membership.cardNumber}</p><p>{membership.status}</p><p>{membership.endDate ? `Valid until ${new Date(membership.endDate).toLocaleDateString()}` : 'Basic card has no expiry'}</p><button className="btn btn-secondary" onClick={load}>Refresh status</button></div>}
+    {membership && <div className="card mb-24"><h2>{membership.isActive ? membership.tier : 'Membership card'}</h2><p>Member ID · {membership.memberId}</p><p>{membership.status}</p>{membership.endDate ? <p>Expiry · {new Date(membership.endDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi' })} PKT</p> : membership.isActive && <p>Basic card has no expiry</p>}<button className="btn btn-secondary" onClick={load}>Refresh status</button></div>}
 
-    <div className="grid-3">{[['BASIC', 0, 0], ['SILVER', 1000, 10], ['GOLD', 2500, 20]].map(([tier, price, discount]) => <div key={tier} className="card"><h2>{tier}</h2><p>PKR {price}{price > 0 && ' / year'}</p><p className="mb-16">{discount}% off venue bookings</p><button className="btn btn-primary" disabled={busy} onClick={() => purchase(tier)}>{membership?.isActive && membership.tier === tier && tier !== 'BASIC' ? 'Renew' : 'Choose'} {tier}</button></div>)}</div>
+    <div className="grid-3">{[['BASIC', 0, 0], ['SILVER', 1000, 10], ['GOLD', 2500, 20]].map(([tier, price, discount]) => <div key={tier} className="card"><h2>{tier}</h2><p>PKR {price}{price > 0 && ' / year'}</p><p className="mb-16">{discount}% off venue bookings</p><button className="btn btn-primary" disabled={busy || membership?.status === 'SUSPENDED'} onClick={() => purchase(tier)}>{membership?.isActive && membership.tier === tier && tier !== 'BASIC' ? 'Renew' : 'Choose'} {tier}</button></div>)}</div>
 
     <p className="text-muted">Renewals add one year to your current expiry. Upgrades cost the full annual price and begin a new year when paid. Your current benefits stay active until payment.</p>
 

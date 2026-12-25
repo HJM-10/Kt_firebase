@@ -467,6 +467,7 @@ model PromoCodeUsage {
 // ─── Membership ───────────────────────────────────────────────────────────────
 
 model Membership {
+  suspendedAt DateTime?
   id         Int            @id @default(autoincrement())
   userId     Int            @unique
   user       User           @relation(fields: [userId], references: [id])
@@ -484,6 +485,7 @@ model Membership {
 // ─── Notifications ────────────────────────────────────────────────────────────
 
 model MembershipChange {
+  adminId Int?
   id Int @id @default(autoincrement())
   membershipId Int
   membership Membership @relation(fields: [membershipId], references: [id])

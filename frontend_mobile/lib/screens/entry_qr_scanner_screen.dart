@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class EntryQrScannerScreen extends StatefulWidget {
-  const EntryQrScannerScreen({super.key});
+  final bool member;
+  const EntryQrScannerScreen({super.key, this.member = false});
 
   @override
   State<EntryQrScannerScreen> createState() => _EntryQrScannerScreenState();
@@ -96,13 +97,16 @@ class _EntryQrScannerScreenState extends State<EntryQrScannerScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Scan entry pass')),
+        appBar: AppBar(
+            title: Text(widget.member ? 'Scan membership' : 'Scan entry pass')),
         body: Column(children: [
-          const Padding(
-            padding: EdgeInsets.all(20),
+          Padding(
+            padding: const EdgeInsets.all(20),
             child: Text(
-                'Point the camera at the player’s booking QR code. '
-                'You will confirm check-in on the next screen.',
+                widget.member
+                    ? 'Point the camera at the membership QR code.'
+                    : 'Point the camera at the player’s booking QR code. '
+                        'You will confirm check-in on the next screen.',
                 textAlign: TextAlign.center),
           ),
           Expanded(

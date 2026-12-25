@@ -1,4 +1,6 @@
 import '../services/live_refresh.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/payment_service.dart';
@@ -85,13 +87,24 @@ class _MembershipScreenState extends State<MembershipScreen>
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           children: [
-                            Text('Current Tier: ${_membership!['tier']}',
+                            Text(
+                                _membership!['isActive'] == true
+                                    ? 'Current tier · ${_membership!['tier']}'
+                                    : 'Membership card',
                                 style: const TextStyle(
                                     fontSize: 24,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.black)),
                             const SizedBox(height: 8),
-                            Text('Card: ${_membership!['cardNumber']}',
+                            if (_membership!['memberId'] != null)
+                              QrImageView(
+                                  data: _membership!['memberId'],
+                                  size: 156,
+                                  backgroundColor: Colors.white,
+                                  semanticsLabel: 'Membership QR code'),
+                            const SizedBox(height: 8),
+                            SelectableText(
+                                "Member ID · ${_membership!['memberId'] ?? _membership!['cardNumber']}",
                                 style: const TextStyle(
                                     fontSize: 16, color: Colors.black87)),
                             const SizedBox(height: 8),
@@ -103,9 +116,11 @@ class _MembershipScreenState extends State<MembershipScreen>
                         ),
                       ),
                     ),
-                    Text(_membership!['endDate'] == null
-                        ? 'Basic card has no expiry'
-                        : 'Valid until ${_membership!['endDate'].toString().split('T').first}'),
+                    if (_membership!['endDate'] != null)
+                      Text(
+                          "Expiry · ${DateFormat.yMMMd().format(DateTime.parse(_membership!['endDate']).toUtc().add(const Duration(hours: 5)))} PKT")
+                    else if (_membership!['isActive'] == true)
+                      const Text('Basic card has no expiry'),
                     const SizedBox(height: 24),
                   ],
                   const Text('Available Tiers',
@@ -167,7 +182,9 @@ class _MembershipScreenState extends State<MembershipScreen>
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _busy ? null : () => _purchaseTier(tier),
+                onPressed: _busy || _membership?['status'] == 'SUSPENDED'
+                    ? null
+                    : () => _purchaseTier(tier),
                 child: Text(_membership?['isActive'] == true &&
                         _membership?['tier'] == tier &&
                         tier != 'BASIC'

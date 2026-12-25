@@ -84,6 +84,14 @@ Customers can request an unused time on the venue booking screen. Approval creat
 
 Starting Sunday, the scheduling screens offer to copy each venue's public availability to the following Monday–Sunday week. The prompt remains through Saturday for remaining future times. Private slots and times already covered by the new schedule are excluded. Managers can edit times, remove occurrences, publish, or skip for the venue. Decisions apply to all managers. Customer bookings and payments never carry over.
 
+## Membership management
+
+Apply the member access migration before rolling out the API. Existing cards keep their original numbers. Short IDs such as `M-000042` are derived from the membership record, so existing members can use them immediately.
+
+On the admin website, open **Members** and choose **Add member** with a registered customer's email, or select a row to manage an existing card. Basic activates immediately. Paid upgrades and renewals use the existing payment process. Pending payments must be resolved before suspending access. Suspension stops benefits without changing the expiry or existing bookings. Removing a suspension after expiry leaves the card expired.
+
+In the mobile admin menu, select **Verify membership** and scan the customer's membership QR or enter their ID. Compare the returned name with the customer. The QR identifies a membership record and carries no proof of identity or booking access. The API checks current benefits on each lookup. Use the separate booking QR for entry.
+
 ## Checks
 
 `backend/npm test`, `frontend_web/npm test`, `frontend_web/npm run build`, `frontend_mobile/flutter analyze`, and `frontend_mobile/flutter test` cover regressions. Run `npm run test:load` from backend only against the isolated demo database at 127.0.0.1:3307/smart_sports_hub_demo. It creates and removes its own fixtures, measures authenticated HTTP reads and verifies slot/rental contention and payment totals. It refuses production/non-demo database targets. `qa/load-integrity-results.json` records measured results and environment. Re-run representative mixed traffic and a longer soak on staging infrastructure before promising a user capacity figure.
