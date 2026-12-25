@@ -4,7 +4,13 @@ const { authenticate, requireAdmin } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const { bookingSchemas } = require('../validations');
 
+const planning = require('../controllers/planning.controller');
 router.get('/slots', getSlots);
+router.get('/planning', authenticate, requireAdmin, planning.overview);
+router.post('/renew', authenticate, requireAdmin, validate(bookingSchemas.renewal), planning.renew);
+router.post('/requests', authenticate, validate(bookingSchemas.request), planning.request);
+router.get('/requests', authenticate, planning.mine);
+router.post('/requests/:id', authenticate, requireAdmin, validate(bookingSchemas.decision), planning.decide);
 router.post('/slots', authenticate, requireAdmin, validate(bookingSchemas.createSlot), createSlot);
 
 router.get('/my', authenticate, getMyBookings);

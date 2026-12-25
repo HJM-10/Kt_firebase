@@ -52,6 +52,7 @@ const getArenaDesk = async (req, res) => {
       else if ((venue.closures || []).some(c => c.startAt < end && c.endAt > start)) reason = 'Facility closed';
       else if (matches.some(m => m.venue === venue.name && m.scheduledAt < end && new Date(m.scheduledAt.getTime() + m.durationMinutes * 60000) > start)) reason = 'Tournament match';
       else if (events.some(e => e.venue === venue.name && e.startDate < end && (e.endDate || new Date(e.startDate.getTime() + 7200000)) > start)) reason = 'Event';
+      if (slot.reservedForId && !slot.isBooked) reason = 'Private session';
       if (reason) { slot.unavailableReason = reason; slot.isBooked = true; }
     }
     const bookings = venues.flatMap(venue => venue.slots.flatMap(slot => slot.bookings.map(booking => ({

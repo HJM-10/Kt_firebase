@@ -33,13 +33,21 @@ const authSchemas = {
   })
 };
 
+const period = z.object({ date, startTime: time, endTime: time })
+  .refine(value => value.endTime > value.startTime, 'End time must be after start time');
 const bookingSchemas = {
+  request: z.object({ body: z.object({ venueId: id, date, startTime: time, endTime: time })
+    .refine(value => value.endTime > value.startTime, 'End time must be after start time') }),
+  decision: z.object({ body: z.object({ approve: z.boolean() }) }),
+  renewal: z.object({ body: z.object({ venueId: id, week: date, sessions: z.array(period).max(400) }) }),
   createSlot: z.object({
     body: z.object({
       venueId: id,
       date,
       startTime: time,
       endTime: time,
+      repeatUntil: date.optional(),
+      weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
     }).refine(value => value.endTime > value.startTime, 'End time must be after start time')
   }),
   createBooking: z.object({

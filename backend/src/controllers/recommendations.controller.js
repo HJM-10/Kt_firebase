@@ -9,7 +9,7 @@ exports.getRecommendedSlots = async (req, res, next) => {
     const venues = {}, sports = {};
     for (const b of history) { venues[b.slot.venueId] = (venues[b.slot.venueId] || 0) + 1; sports[b.slot.venue.sportId] = (sports[b.slot.venue.sportId] || 0) + 1; }
     const now = new Date(), until = new Date(now.getTime() + 7 * 86400000);
-    const slots = await prisma.bookingSlot.findMany({ where: { isBooked: false, date: { gte: new Date(today(now)), lte: new Date(today(until)) }, venue: { isActive: true, sport: { isActive: true } } }, include: { venue: { include: { sport: true } } }, orderBy: [{ date: 'asc' }, { startTime: 'asc' }] });
+    const slots = await prisma.bookingSlot.findMany({ where: { isBooked: false, reservedForId: null, date: { gte: new Date(today(now)), lte: new Date(today(until)) }, venue: { isActive: true, sport: { isActive: true } } }, include: { venue: { include: { sport: true } } }, orderBy: [{ date: 'asc' }, { startTime: 'asc' }] });
     const available = [];
     for (const slot of slots) {
       if (startsAt(slot) <= now || startsAt(slot) > until) continue;

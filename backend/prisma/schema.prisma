@@ -93,6 +93,7 @@ enum RentalStatus {
 // ─── Core Models ─────────────────────────────────────────────────────────────
 
 model User {
+  sessionRequests SessionRequest[]
   id              Int               @id @default(autoincrement())
   name            String
   email           String            @unique
@@ -132,6 +133,7 @@ model Sport {
 }
 
 model Venue {
+  sessionRequests SessionRequest[]
   id           Int           @id @default(autoincrement())
   name         String
   description  String?
@@ -166,6 +168,7 @@ model VenueClosure {
 }
 
 model BookingSlot {
+  reservedForId Int?
   id        Int       @id @default(autoincrement())
   venueId   Int
   venue     Venue     @relation(fields: [venueId], references: [id])
@@ -516,4 +519,26 @@ model TransferAccount {
   account   String
   updatedBy Int
   updatedAt DateTime @updatedAt
+}
+
+model SessionRequest {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  venueId Int
+  venue Venue @relation(fields: [venueId], references: [id])
+  date DateTime @db.Date
+  startTime String
+  endTime String
+  status String @default("PENDING")
+  reviewedBy Int?
+  createdAt DateTime @default(now())
+  @@index([venueId, status, date])
+}
+
+model ScheduleDecision {
+  venueId Int
+  week DateTime @db.Date
+  adminId Int
+  @@id([venueId, week])
 }

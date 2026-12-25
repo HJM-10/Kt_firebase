@@ -22,7 +22,7 @@ exports.reschedule = async (req, res, next) => {
       if (!['CONFIRMED', 'PENDING_PAYMENT'].includes(booking.status)) throw Object.assign(new Error('Booking cannot be rescheduled'), { status: 409 });
       if (!hasNotice(startsAt(booking.slot), req.user.role)) throw Object.assign(new Error('Reschedule at least 2 hours before the booking'), { status: 400 });
       const slot = await tx.bookingSlot.findUnique({ where: { id: slotId }, include: { venue: true } });
-      if (!slot || !slot.venue.isActive || slot.isBooked || startsAt(slot) <= new Date()) throw Object.assign(new Error('Target slot is unavailable'), { status: 409 });
+      if (!slot || (slot.reservedForId && slot.reservedForId !== booking.userId) || !slot.venue.isActive || slot.isBooked || startsAt(slot) <= new Date()) throw Object.assign(new Error('Target slot is unavailable'), { status: 409 });
       const venue = await tx.venue.update({ where: { id: slot.venueId }, data: { updatedAt: new Date() }, include: { sport: true } });
       await assertVenueAvailable(tx, venue, slot);
       if (slot.venueId !== booking.slot.venueId || slot.endTime.split(':').map(Number).reduce((h, m) => h * 60 + m) - slot.startTime.split(':').map(Number).reduce((h, m) => h * 60 + m) !== booking.slot.endTime.split(':').map(Number).reduce((h, m) => h * 60 + m) - booking.slot.startTime.split(':').map(Number).reduce((h, m) => h * 60 + m)) throw Object.assign(new Error('Choose the same venue and slot duration; the original price is retained'), { status: 400 });

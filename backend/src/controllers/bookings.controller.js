@@ -21,42 +21,28 @@ const getSlots = async (req, res) => {
     let slots = await prisma.bookingSlot.findMany({
       where: {
         venueId: parseInt(venueId),
-        date: targetDate
+        date: targetDate,
+        ...(req.user?.role === 'ADMIN' ? {} : { OR: [{ reservedForId: null }, ...(req.user ? [{ reservedForId: req.user.id }] : [])] })
       },
       orderBy: { startTime: 'asc' }
     });
     const venue = await prisma.venue.findUnique({ where: { id: Number(venueId) }, include: { sport: true } });
     slots = await Promise.all(slots.map(async slot => {
-      try { await assertVenueAvailable(prisma, venue, slot); return { ...slot, isAvailable: !slot.isBooked && startsAt(slot) > new Date() }; }
+      try { await assertVenueAvailable(prisma, venue, slot); return { ...slot, isAvailable: !slot.isBooked && (!slot.reservedForId || slot.reservedForId === req.user?.id) && startsAt(slot) > new Date() }; }
       catch (e) { return { ...slot, isBooked: true, isAvailable: false, unavailableReason: e.message }; }
     }));
-    res.json({ success: true, data: slots });
+    const requests = req.user?.role === 'CUSTOMER' ? await prisma.sessionRequest.findMany({
+      where: { userId: req.user.id, venueId: Number(venueId), date: targetDate },
+      select: { startTime: true, endTime: true, status: true }
+    }) : [];
+    res.set('Cache-Control', 'private, no-store').json({ success: true, data: slots, requests });
   } catch (err) {
     console.error(err);
     handleError(err, req, res);
   }
 };
 
-const createSlot = async (req, res) => {
-  try {
-    const { venueId, date, startTime, endTime } = req.body;
-    if (!venueId || !date || !startTime || !endTime) {
-      return res.status(400).json({ success: false, message: 'venueId, date, startTime, endTime are required' });
-    }
-    
-    const slot = await transaction(async tx => {
-      const venue = await tx.venue.update({ where: { id: parseInt(venueId) }, data: { updatedAt: new Date() }, include: { sport: true } });
-      await assertVenueAvailable(tx, venue, { date: new Date(date), startTime, endTime });
-      const existingSlots = await tx.bookingSlot.findMany({ where: { venueId: parseInt(venueId), date: new Date(date) } });
-      if (existingSlots.some(slot => startTime < slot.endTime && endTime > slot.startTime)) throw Object.assign(new Error('Time slot overlaps with an existing slot'), { status: 409 });
-      return tx.bookingSlot.create({ data: { venueId: parseInt(venueId), date: new Date(date), startTime, endTime } });
-    });
-    res.status(201).json({ success: true, data: slot });
-  } catch (err) {
-    console.error(err);
-    handleError(err, req, res);
-  }
-};
+const createSlot = require('./planning.controller').publish;
 
 const getMyBookings = async (req, res) => {
   try {
@@ -116,11 +102,12 @@ const createBooking = async (req, res) => {
     const slot = await prisma.bookingSlot.findUnique({ where: { id: parseInt(slotId) }, include: { venue: { include: { sport: true } } } });
     if (!slot) return res.status(404).json({ success: false, message: 'Slot not found' });
     if (!slot.venue.isActive) return res.status(409).json({ success: false, message: 'Venue is unavailable' });
+    if (slot.reservedForId && (slot.reservedForId !== req.user.id || walkInName)) throw fail('This session is reserved for another customer', 403);
     if (slot.isBooked) return res.status(409).json({ success: false, message: 'Slot already booked' });
 
     // Check if slot is in the past
     const slotDateTime = new Date(`${slot.date.toISOString().split('T')[0]}T${slot.startTime}:00+05:00`);
-    if (slotDateTime < new Date()) {
+    if (slotDateTime <= new Date()) {
       return res.status(400).json({ success: false, message: 'Cannot book a slot in the past' });
     }
 

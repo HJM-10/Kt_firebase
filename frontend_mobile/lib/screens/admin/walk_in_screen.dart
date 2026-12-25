@@ -68,6 +68,7 @@ class _AdminWalkInScreenState extends State<AdminWalkInScreen> {
         _slots = arenaMaps(response.data['data'])
             .where((s) =>
                 s['isBooked'] != true &&
+                s['isAvailable'] != false &&
                 arenaInstant(arenaDate(_date), s['startTime'])
                     .isAfter(DateTime.now()))
             .toList();

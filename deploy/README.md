@@ -76,6 +76,14 @@ Open **Ledger console → Bank details** on the web or the bank icon under **Pay
 
 Test with a paid session and a sample PNG or JPEG up to 4 MB. Pay later leaves the existing 30-minute hold in place. Submitting a receipt pauses expiry. Open the reviewer's notification and match the reference and amount against the bank statement before approving. Rejection allows 30 minutes to submit a correction. In-app notifications persist even when Firebase push delivery is disabled.
 
+## Session planning
+
+Apply the session planning migration before starting the new API. Existing sessions remain public. Managers use the existing admin role. Open **Schedule → Publish session** on the web or **Manage sessions → Publish a session** on mobile. The editor shows Pakistan time. One week covers seven calendar days starting on the selected date. One month runs to the day before the corresponding date next month, or the last day of a shorter month. Custom ranges include both endpoints and support up to 366 days. Deselect weekdays to exclude them. A conflict prevents publication of the whole batch.
+
+Customers can request an unused time on the venue booking screen. Approval creates a slot only that customer can book, at the normal session price. The customer still needs to book and pay. Declining leaves availability unchanged. The request and the decision generate in-app notifications.
+
+Starting Sunday, the scheduling screens offer to copy each venue's public availability to the following Monday–Sunday week. The prompt remains through Saturday for remaining future times. Private slots and times already covered by the new schedule are excluded. Managers can edit times, remove occurrences, publish, or skip for the venue. Decisions apply to all managers. Customer bookings and payments never carry over.
+
 ## Checks
 
 `backend/npm test`, `frontend_web/npm test`, `frontend_web/npm run build`, `frontend_mobile/flutter analyze`, and `frontend_mobile/flutter test` cover regressions. Run `npm run test:load` from backend only against the isolated demo database at 127.0.0.1:3307/smart_sports_hub_demo. It creates and removes its own fixtures, measures authenticated HTTP reads and verifies slot/rental contention and payment totals. It refuses production/non-demo database targets. `qa/load-integrity-results.json` records measured results and environment. Re-run representative mixed traffic and a longer soak on staging infrastructure before promising a user capacity figure.

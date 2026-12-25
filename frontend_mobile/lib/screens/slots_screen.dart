@@ -9,6 +9,8 @@ import '../utils/booking_time.dart';
 import '../widgets/clubhouse.dart';
 import 'my_bookings_screen.dart';
 import 'venue_details_screen.dart';
+import 'session_editor.dart';
+import '../utils/arena_desk.dart' show arenaToday;
 
 class SlotsScreen extends StatefulWidget {
   final int venueId;
@@ -26,7 +28,8 @@ class SlotsScreen extends StatefulWidget {
 }
 
 class _SlotsScreenState extends State<SlotsScreen> {
-  DateTime date = DateTime.now();
+  DateTime date = arenaToday();
+  List requests = [];
   List<dynamic> slots = [];
   Map<String, dynamic>? _venue;
   int? _selectedId;
@@ -37,7 +40,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
   @override
   void initState() {
     super.initState();
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = arenaToday();
     date = DateUtils.dateOnly(widget.initialDate ?? today);
     if (date.isBefore(today)) date = today;
     _venue = widget.initialVenue;
@@ -82,6 +85,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
 
   bool _unavailable(dynamic slot) =>
       slot['isBooked'] == true ||
+      slot['isAvailable'] == false ||
       !slotStartsAt(Map<String, dynamic>.from(slot)).isAfter(DateTime.now());
   Map<String, dynamic>? get _selected {
     for (final slot in slots) {
@@ -122,6 +126,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
       if (mounted && version == _loadVersion) {
         setState(() {
           slots = response.data['data'];
+          requests = response.data['requests'] ?? [];
           if (_selected == null) _selectedId = null;
         });
       }
@@ -193,31 +198,19 @@ class _SlotsScreenState extends State<SlotsScreen> {
     }
   }
 
-  Future<void> publishSlot() async {
-    final start = await showTimePicker(
-        context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
-    if (start == null || !mounted) return;
-    final end = await showTimePicker(
-        context: context, initialTime: const TimeOfDay(hour: 10, minute: 0));
-    if (end == null || !mounted) return;
-    String hhmm(TimeOfDay time) =>
-        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-    try {
-      await ApiService().dio.post('/bookings/slots', data: {
-        'venueId': widget.venueId,
-        'date': DateFormat('yyyy-MM-dd').format(date),
-        'startTime': hhmm(start),
-        'endTime': hhmm(end)
-      });
-      if (mounted) await load();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(e is DioException
-                ? e.response?.data['message'] ?? 'Could not publish slot'
-                : 'Could not publish slot')));
-      }
-    }
+  Future<void> plan(bool customer) async {
+    final result = await Navigator.push<DateTime>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => SessionEditor(
+                venue: {...?_venue, 'id': widget.venueId},
+                date: date,
+                customer: customer)));
+    if (!mounted || result == null) return;
+    _changeDate(result);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            customer ? 'Request sent to management' : 'Schedule published')));
   }
 
   void _changeDate(DateTime day) {
@@ -232,7 +225,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final selected = _selected;
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = arenaToday();
     final startDay = date.difference(today).inDays > 6 ? date : today;
     return Scaffold(
       appBar: AppBar(
@@ -383,10 +376,6 @@ class _SlotsScreenState extends State<SlotsScreen> {
                 icon: const Icon(Icons.calendar_month_outlined, size: 18),
                 label:
                     Text('${DateFormat.yMMMd().format(date)} · Change date')),
-            if (context.watch<AuthProvider>().user?['role'] == 'ADMIN')
-              OutlinedButton(
-                  onPressed: booking ? null : publishSlot,
-                  child: const Text('Publish a slot for selected date')),
             const SizedBox(height: 12),
             const Text('Available times',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
@@ -468,6 +457,18 @@ class _SlotsScreenState extends State<SlotsScreen> {
                               ),
                             ));
                       }).toList())),
+            if (context.watch<AuthProvider>().user?['role'] == 'ADMIN')
+              OutlinedButton(
+                  onPressed: booking ? null : () => plan(false),
+                  child: const Text('Publish sessions'))
+            else if (widget.rescheduleBookingId == null) ...[
+              OutlinedButton(
+                  onPressed: booking ? null : () => plan(true),
+                  child: const Text('Request a custom session')),
+              for (final r in requests)
+                Text(
+                    "Custom request · ${r['startTime']} – ${r['endTime']} · ${r['status']}"),
+            ],
             const SizedBox(height: 22),
             if (widget.rescheduleBookingId == null)
               TextField(

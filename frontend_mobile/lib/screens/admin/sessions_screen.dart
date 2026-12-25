@@ -7,6 +7,8 @@ import '../../utils/arena_desk.dart';
 import '../../widgets/clubhouse.dart';
 import '../../widgets/arena_desk.dart';
 import 'walk_in_screen.dart';
+import '../session_editor.dart';
+import 'session_inbox.dart';
 
 class AdminSessionsScreen extends StatefulWidget {
   final Map<String, dynamic> venue;
@@ -68,31 +70,16 @@ class _AdminSessionsScreenState extends State<AdminSessionsScreen>
     if (_saving || _loading || _error != null) return;
     setState(() => _saving = true);
     try {
-      final start = await showTimePicker(
-          context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
-      if (start == null || !mounted) return;
-      final end = await showTimePicker(
-          context: context, initialTime: const TimeOfDay(hour: 10, minute: 0));
-      if (end == null || !mounted) return;
-      String time(TimeOfDay t) =>
-          '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-      if (end.hour * 60 + end.minute <= start.hour * 60 + start.minute) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Choose an end time after the start time.')));
-        return;
-      }
-      await ApiService().dio.post('/bookings/slots', data: {
-        'venueId': widget.venue['id'],
-        'date': arenaDate(_date),
-        'startTime': time(start),
-        'endTime': time(end)
-      });
+      final day = await Navigator.push<DateTime>(
+          context,
+          MaterialPageRoute(
+              builder: (_) => SessionEditor(venue: _venue, date: _date)));
+      if (day == null || !mounted) return;
+      setState(() => _date = day);
+      await _load();
       if (mounted) {
-        await _load();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Session published.')));
-        }
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Schedule published.')));
       }
     } catch (e) {
       if (mounted) {
@@ -143,6 +130,8 @@ class _AdminSessionsScreenState extends State<AdminSessionsScreen>
               'Pakistan time · ${clubPrice(venue['pricePerSlot'])} per session',
               style: TextStyle(color: colors.onSurfaceVariant)),
           const SizedBox(height: 20),
+          SessionInbox(
+              venueId: widget.venue['id'], version: _version, refresh: _load),
           if (_loading)
             const Center(child: CircularProgressIndicator())
           else if (_error != null)
@@ -175,12 +164,16 @@ class _AdminSessionsScreenState extends State<AdminSessionsScreen>
                                 runSpacing: 8,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  ArenaStatus(slot['isBooked'] == true
-                                      ? 'Reserved'
-                                      : past
-                                          ? 'Past session'
-                                          : 'Open session'),
-                                  if (slot['isBooked'] != true &&
+                                  ArenaStatus(slot['reservedForId'] != null &&
+                                          slot['isBooked'] != true
+                                      ? 'Private session'
+                                      : slot['isBooked'] == true
+                                          ? 'Reserved'
+                                          : past
+                                              ? 'Past session'
+                                              : 'Open session'),
+                                  if (slot['reservedForId'] == null &&
+                                      slot['isBooked'] != true &&
                                       !past &&
                                       active)
                                     TextButton(
@@ -206,11 +199,7 @@ class _AdminSessionsScreenState extends State<AdminSessionsScreen>
             child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: ElevatedButton(
-                    onPressed: _saving ||
-                            _loading ||
-                            _error != null ||
-                            !active ||
-                            _date.isBefore(arenaToday())
+                    onPressed: _saving || _loading || _error != null || !active
                         ? null
                         : _publish,
                     child:

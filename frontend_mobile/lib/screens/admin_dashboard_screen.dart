@@ -13,6 +13,7 @@ import '../widgets/clubhouse.dart';
 import '../widgets/arena_desk.dart';
 import 'admin/walk_in_screen.dart';
 import 'admin/sessions_screen.dart';
+import 'admin/session_inbox.dart';
 import 'admin/venue_editor.dart';
 import 'admin_sports_screen.dart';
 import 'admin_users_screen.dart';
@@ -366,6 +367,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 if (_tab == 3)
                   _more()
                 else if (_data != null) ...[
+                  if (_tab == 0)
+                    SessionInbox(version: _version, refresh: _fetch),
                   if (_tab == 0)
                     ..._overview()
                   else if (_tab == 1)
