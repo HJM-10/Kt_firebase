@@ -1,0 +1,25 @@
+.arena-overview .overview-upcoming { padding-block: 16px; }
+.overview-upcoming summary { cursor: pointer; font-weight: 650; font-size: 17px; }
+.overview-upcoming summary span { color: var(--text-muted); margin-left: 6px; font-size: 14px; }
+.overview-upcoming .table-wrapper { margin: 16px 0; }
+.arena-overview .overview-queue { min-width: 0; padding: 20px; }
+.overview-queue .panel-heading { margin-bottom: 4px; }
+.overview-payment {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 15px 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.overview-payment + .overview-payment { border-top: 1px solid var(--border); }
+.overview-payment small { grid-column: 1 / -1; color: var(--text-muted); font-size: 14px; }
+.overview-payment small:last-child { display: flex; align-items: center; gap: 4px; }
+.overview-payment .receipt-ready, .overview-payment:hover strong { color: var(--primary); font-weight: 650; }
+.overview-payment:hover small:last-child { text-decoration: underline; }
+@media (min-width: 761px) and (max-width: 1380px) {
+  .overview-queue { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 24px; }
+  .overview-queue .panel-heading, .overview-queue .btn { grid-column: 1 / -1; }
+  .overview-payment:nth-of-type(2) { border: 0; }
+}
