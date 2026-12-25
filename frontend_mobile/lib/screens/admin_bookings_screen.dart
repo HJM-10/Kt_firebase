@@ -1,3 +1,4 @@
+import '../utils/membership.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'sports_screen.dart';
@@ -134,6 +135,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                             _buildStatusBadge(b['status']),
                           ],
                         ),
+                        Text(membershipLabel(b['user'])),
                         const SizedBox(height: 8),
                         Row(
                           children: [
@@ -159,7 +161,10 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                                     color: Colors.green)),
                           ],
                         ),
-                        if (b['status'] == 'PENDING_PAYMENT') ...[
+                        if (b['status'] == 'PENDING_PAYMENT' &&
+                            b['payment']?['proofId'] != null)
+                          const Text('Receipt in Payments')
+                        else if (b['status'] == 'PENDING_PAYMENT') ...[
                           const Divider(height: 24),
                           SizedBox(
                             width: double.infinity,

@@ -87,7 +87,8 @@ const getAllBookings = async (req, res) => {
 
     const bookings = await prisma.booking.findMany({
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        payment: { select: { id: true, proofId: true, status: true } },
+        user: { select: { id: true, name: true, email: true, membership: { select: { tier: true, isActive: true, endDate: true } } } },
         slot: {
           include: { venue: { include: { sport: { select: { id: true, name: true } } } } }
         }
@@ -236,6 +237,7 @@ const createBooking = async (req, res) => {
         }
       });
       b.paymentId = payment.id;
+      b.expiresAt = payment.expiresAt;
 
       return b;
     });
@@ -318,7 +320,7 @@ const scanBooking = async (req, res) => {
     if (typeof value !== 'string' || !value.trim() || value.length > 2000) throw fail('A valid entry pass code is required', 400);
     try { const decoded = JSON.parse(value); if (typeof decoded?.token === 'string') value = decoded.token; } catch {}
     const qrToken = value.trim();
-    const include = { user: { select: { id: true, name: true } }, slot: { include: { venue: { include: { sport: { select: { name: true } } } } } } };
+    const include = { user: { select: { id: true, name: true, membership: { select: { tier: true, isActive: true, endDate: true } } } }, slot: { include: { venue: { include: { sport: { select: { name: true } } } } } } };
     const updated = await transaction(async tx => {
       // Lock first, then check the clock and current booking. No stale token can
       // race a reschedule or remain valid after the end of the booked session.

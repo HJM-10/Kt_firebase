@@ -3,7 +3,7 @@ const transaction = require('../lib/transaction');
 const { randomUUID } = require('node:crypto');
 const { prices, active } = require('../lib/membership');
 const { createNotification } = require('../lib/notifications');
-const include = { history: { orderBy: { createdAt: 'desc' }, include: { payment: { select: { id: true, amount: true, status: true } } } } };
+const include = { history: { orderBy: { createdAt: 'desc' }, include: { payment: { select: { id: true, amount: true, status: true, proofId: true, rejectedAt: true, expiresAt: true } } } } };
 const present = card => card && { ...card, isActive: active(card), status: active(card) ? 'ACTIVE' : card.endDate && card.endDate <= new Date() ? 'EXPIRED' : 'INACTIVE' };
 exports.getMyMembership = async (req, res, next) => {
   try { res.json({ success: true, data: present(await prisma.membership.findUnique({ where: { userId: req.user.id }, include })) }); } catch (e) { next(e); }
@@ -23,7 +23,7 @@ exports.purchaseMembership = async (req, res, next) => {
         const pending = await tx.membershipChange.findFirst({ where: { membershipId: card.id, status: 'PENDING' }, include: { payment: true } });
         if (pending) {
           if (pending.tier === tier && pending.payment?.status === 'PENDING' && (!pending.payment.expiresAt || pending.payment.expiresAt > new Date())) return { ...present(card), paymentId: pending.paymentId, amount: pending.payment.amount };
-          if (pending.payment?.status === 'PENDING' && pending.payment.expiresAt <= new Date()) {
+          if (pending.payment?.status === 'PENDING' && pending.payment.expiresAt && pending.payment.expiresAt <= new Date()) {
             await tx.payment.update({ where: { id: pending.paymentId }, data: { status: 'FAILED' } });
             await tx.membershipChange.update({ where: { id: pending.id }, data: { status: 'EXPIRED' } });
           } else throw Object.assign(new Error('Complete the pending membership payment before choosing another plan'), { status: 409 });

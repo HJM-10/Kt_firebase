@@ -51,12 +51,13 @@ class _MembershipScreenState extends State<MembershipScreen>
       if (res.data['success']) {
         await _fetchMembership();
         if (res.data['data']['paymentId'] != null) {
-          await PaymentService.checkout(res.data['data']['paymentId']);
+          if (!mounted) return;
+          await PaymentService.checkout(context, res.data['data']['paymentId']);
         }
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text(
-                'Membership request submitted! Complete payment to activate.')));
+                'Membership request saved. Check your membership history for status.')));
         _fetchMembership();
       }
     } catch (e) {
@@ -125,9 +126,10 @@ class _MembershipScreenState extends State<MembershipScreen>
                     ListTile(
                       title: Text('${h['kind']} · ${h['tier']}'),
                       subtitle: Text(
-                          '${h['payment']?['status'] ?? h['status']} · ${h['createdAt'].toString().split('T').first}'),
+                          '${h['payment']?['proofId'] != null && h['status'] == 'PENDING' ? 'Awaiting review' : h['payment']?['status'] ?? h['status']} · ${h['createdAt'].toString().split('T').first}'),
                       trailing: h['status'] == 'PENDING' &&
-                              h['payment']?['status'] == 'PENDING'
+                              h['payment']?['status'] == 'PENDING' &&
+                              h['payment']?['proofId'] == null
                           ? TextButton(
                               onPressed:
                                   _busy ? null : () => _purchaseTier(h['tier']),

@@ -113,7 +113,9 @@ class _TournamentsScreenState extends State<TournamentsScreen>
       if (response.data['data']['paymentId'] != null) {
         feedback = 'Registration saved. Payment is pending until verified.';
         try {
-          await PaymentService.checkout(response.data['data']['paymentId']);
+          if (!mounted) return;
+          await PaymentService.checkout(
+              context, response.data['data']['paymentId']);
         } catch (_) {
           feedback =
               'Registration saved. Online checkout is unavailable; contact staff to pay before the hold expires.';

@@ -132,7 +132,8 @@ const MyBookingsPage = () => {
 
                     return (
                       <>
-                        {b.status === 'PENDING_PAYMENT' && b.payment && (
+                        {b.status === 'PENDING_PAYMENT' && b.payment?.proofId && <span>Awaiting transfer review</span>}
+                        {b.status === 'PENDING_PAYMENT' && b.payment && !b.payment.proofId && (
                           <>
                             <button className="btn btn-success btn-sm" onClick={() => {
                               setPaymentData({

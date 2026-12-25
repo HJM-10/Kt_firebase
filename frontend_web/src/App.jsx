@@ -26,8 +26,10 @@ const UsersPage = lazy(() => import('./pages/UsersPage'));
 const VenueDetailsPage = lazy(() => import('./pages/VenueDetailsPage'));
 const VenuesPage = lazy(() => import('./pages/VenuesPage'));
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage'));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const ReservePage = lazy(() => import('./pages/ReservePage'));
 const BookingQrPage = lazy(() => import('./pages/BookingQrPage'));
+const MembersPage = lazy(() => import('./pages/MembersPage'));
 const MembershipPage = lazy(() => import('./pages/MembershipPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const FixturesPage = lazy(() => import('./pages/FixturesPage'));
@@ -46,6 +48,7 @@ function App() {
           <Route path="tournaments" element={<TournamentsPage />} />
           <Route path="matches" element={<MatchesPage />} />
           <Route path="my-bookings" element={<MyBookingsPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
           <Route path="reserve" element={<ReservePage />} />
           <Route path="membership" element={<MembershipPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
@@ -57,6 +60,7 @@ function App() {
           <Route path="complaints" element={<ComplaintsPage />} />
           
           {/* Admin Routes */}
+          <Route path="memberships" element={<ProtectedRoute adminOnly><MembersPage /></ProtectedRoute>} />
           <Route path="bookings" element={<ProtectedRoute adminOnly><BookingsPage /></ProtectedRoute>} />
           <Route path="fixtures" element={<ProtectedRoute adminOnly><FixturesPage /></ProtectedRoute>} />
           <Route path="scan" element={<ProtectedRoute adminOnly><ScanBookingPage /></ProtectedRoute>} />

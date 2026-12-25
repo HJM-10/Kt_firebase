@@ -45,7 +45,7 @@ test('daily totals include all facilities, preserve cancelled history, and use P
   } });
   const select = prisma.venue.findMany.mock.calls[0][0].include.slots.include.bookings.select;
   expect(select.qrToken).toBeUndefined();
-  expect(select.user.select).toEqual({ id: true, name: true, phone: true });
+  expect(select.user.select).toEqual({ id: true, name: true, phone: true, membership: { select: { tier: true, isActive: true, endDate: true } } });
 });
 test('empty schedules return zero totals and Pakistan date changes at 19:00 UTC', async () => {
   const response = await get('2026-10-25');

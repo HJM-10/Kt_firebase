@@ -1,6 +1,7 @@
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
 jest.mock('../src/lib/prisma', () => ({
+  transferAccount: { findUnique: jest.fn() },
   user: { findUnique: jest.fn(), create: jest.fn() },
   booking: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
   payment: { findUnique: jest.fn(), update: jest.fn() },
@@ -35,12 +36,12 @@ test('checkout enforces payment ownership', async () => {
   prisma.payment.findUnique.mockResolvedValue({ id: 7, userId: 2, status: 'PENDING' });
   expect((await request(app).post('/api/payments/checkout').set('Authorization', token()).send({ paymentId: 7 })).status).toBe(403);
 });
-test('unconfigured Stripe does not pretend to collect money', async () => {
-  const key = process.env.STRIPE_SECRET_KEY;
-  delete process.env.STRIPE_SECRET_KEY;
+test('unconfigured bank transfers do not display payment instructions', async () => {
+  const key = process.env.BANK_ACCOUNT_NUMBER;
+  delete process.env.BANK_ACCOUNT_NUMBER;
   prisma.payment.findUnique.mockResolvedValue({ id: 7, userId: 1, status: 'PENDING', amount: 100, currency: 'PKR' });
   expect((await request(app).post('/api/payments/checkout').set('Authorization', token()).send({ paymentId: 7 })).status).toBe(503);
-  if (key) process.env.STRIPE_SECRET_KEY = key;
+  if (key) process.env.BANK_ACCOUNT_NUMBER = key;
 });
 test('unpaid QR code cannot check in', async () => {
   prisma.booking.findUnique.mockResolvedValue({ id: 5, status: 'PENDING_PAYMENT', slot: { date: new Date('2026-10-25'), startTime: '20:00', endTime: '21:00' } });

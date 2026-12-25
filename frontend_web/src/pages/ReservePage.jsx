@@ -5,7 +5,6 @@ import { PageHeading } from '../components/ArenaUI';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import PaymentModal from '../components/PaymentModal';
 import { socket } from '../services/socket';
 import useAuthStore from '../store/authStore';
 import FormField from '../components/FormField';
@@ -26,7 +25,6 @@ function ReservationForm() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [promoCode, setPromoCode] = useState('');
-  const [payment, setPayment] = useState(null);
   const [times, setTimes] = useState({ startTime: '09:00', endTime: '10:00' });
   const loadVenues = useCallback(() => api.get('/venues').then(r => setVenues(r.data.data)).catch(() => toast.error('Could not load venues')), []);
   useEffect(() => { loadVenues(); }, [loadVenues]);
@@ -52,7 +50,7 @@ function ReservationForm() {
       } else {
         const r = await api.post('/bookings', { slotId, promoCode });
         toast.success(r.data.data.finalPrice > 0 ? 'Reserved. Payment is required to confirm.' : 'Booking confirmed');
-        if (r.data.data.finalPrice > 0) setPayment({ paymentId: r.data.data.paymentId, amount: r.data.data.finalPrice });
+        if (r.data.data.finalPrice > 0) navigate('/checkout', { replace: true, state: { booking: r.data.data } });
         else navigate('/my-bookings');
       }
     } catch (e) { toast.error(e.response?.data?.message || 'Could not reserve this slot'); }
@@ -78,7 +76,6 @@ function ReservationForm() {
       const unavailable = s.isBooked || new Date(`${s.date.slice(0, 10)}T${s.startTime}:00+05:00`) <= new Date();
       return <div className="card" key={s.id}><h3>{s.startTime} – {s.endTime}</h3><p className="text-muted mb-16">{s.isBooked ? 'Reserved' : unavailable ? 'Past slot' : 'Available'}</p><button className="btn btn-primary" disabled={busy || unavailable} onClick={() => reserve(s.id)}>{params.get('reschedule') ? 'Move here' : 'Reserve'}</button></div>;
     })}</div>}
-    <PaymentModal isOpen={!!payment} {...payment} onClose={() => { setPayment(null); navigate('/my-bookings'); }} />
   </div>;
 }
 export default function ReservePage() {

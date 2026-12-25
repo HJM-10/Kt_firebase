@@ -176,7 +176,8 @@ class _RentalShopScreenState extends State<RentalShopScreen>
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await PaymentService.checkout(rental['payment']['id']);
+      if (!mounted) return;
+      await PaymentService.checkout(context, rental['payment']['id']);
     } catch (e) {
       _message(apiErrorMessage(e));
     } finally {
@@ -487,7 +488,8 @@ class _RentalDetailsScreenState extends State<RentalDetailsScreen>
       if ((rental['totalPrice'] as num) > 0) {
         message = 'Your equipment is held. Complete payment to confirm.';
         try {
-          await PaymentService.checkout(rental['paymentId']);
+          if (!mounted) return;
+          await PaymentService.checkout(context, rental['paymentId']);
         } catch (_) {
           message =
               'Your equipment is held, but checkout could not open. Use Continue payment in My rentals.';

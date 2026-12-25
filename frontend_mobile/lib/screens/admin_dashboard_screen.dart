@@ -1,3 +1,4 @@
+import '../utils/membership.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -274,6 +275,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               onPressed: () => setState(() => _tab = 3),
               icon: const ArenaIcon(ArenaSymbol.more)),
           actions: [
+            IconButton(
+                tooltip: 'Notifications',
+                onPressed: () => Navigator.pushNamed(context, '/notifications'),
+                icon: const Icon(Icons.notifications_outlined)),
             IconButton(
                 tooltip: 'Toggle light or dark theme',
                 onPressed: () => context.read<ThemeProvider>().toggleTheme(
@@ -664,6 +669,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    Text(membershipLabel(booking['user'])),
                     Text('#$id · ${clubPrice(booking['finalPrice'])}',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     ArenaStatus(status == 'PENDING_PAYMENT'
@@ -701,7 +707,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                                     BookingQrScreen(bookingId: id))),
                         icon: const Icon(Icons.qr_code_2),
                         label: const Text('View entry pass')),
-                  if (status == 'PENDING_PAYMENT')
+                  if (status == 'PENDING_PAYMENT' &&
+                      booking['payment']?['proofId'] != null)
+                    TextButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    const PaymentsScreen(admin: true))),
+                        child: const Text('Review transfers'))
+                  else if (status == 'PENDING_PAYMENT')
                     OutlinedButton(
                         onPressed:
                             _ready && !busy ? () => _cash(booking) : null,

@@ -28,8 +28,8 @@ const getArenaDesk = async (req, res) => {
               orderBy: { createdAt: 'desc' },
               select: {
                 id: true, status: true, finalPrice: true, notes: true,
-                user: { select: { id: true, name: true, phone: true } },
-                payment: { select: { id: true, status: true, amount: true } },
+                user: { select: { id: true, name: true, phone: true, membership: { select: { tier: true, isActive: true, endDate: true } } } },
+                payment: { select: { id: true, status: true, proofId: true, amount: true } },
               },
             } },
           },

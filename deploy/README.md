@@ -46,6 +46,17 @@ The server verifies Firebase ID tokens including revocation, rejects unverified 
 
 ## Android release signing
 
+To build the installable APK against the deployed KT Sports Hub backend, run
+`powershell -ExecutionPolicy Bypass -File deploy/build-android.ps1` from the
+repository root. The script uses `https://ktssh.atarionsolutions.com/api`, loads
+Android push configuration from the local `google-services.json` when present,
+and outputs `frontend_mobile/build/app/outputs/flutter-apk/app-release.apk`.
+Override `-ApiBaseUrl`, `-BuildName`, or `-BuildNumber` for future releases.
+Back up the local signing keystore and `android/key.properties` privately;
+future APK updates must use the same signing key. An existing debug-signed
+installation must be uninstalled before installing the release-signed APK,
+which clears that installation's local data.
+
 Release builds now require the private upload keystore instead of using the debug key. Create `frontend_mobile/android/key.properties` locally:
 
 ```properties
@@ -56,6 +67,14 @@ keyPassword=YOUR_PRIVATE_KEY_PASSWORD
 ```
 
 Back up the upload keystore securely. Keep the existing application ID/signing identity when updating a published app. Supply the Maps key and release defines, then build an app bundle. A missing signing file stops a release build with a clear error; debug builds still work. Upload-key creation, Play Console upload and physical-device acceptance are owner/device steps that remain unverified.
+
+## Bank transfer checkout
+
+Apply the Prisma migrations before starting the updated API. Set `PAYMENT_SUPER_ADMIN_IDS` on every API replica to the comma-separated IDs of the admins who should receive and verify receipts. Only active admins on that list can review screenshots. With an empty setting, a sole active admin can review if there is exactly one admin account. With multiple admins and no configured reviewer, checkout stops before displaying transfer instructions.
+
+Open **Ledger console → Bank details** on the web or the bank icon under **Payments & invoices** on mobile. Save the receiving bank, account title and account number or IBAN. Saved values take precedence over the initial `BANK_NAME`, `BANK_ACCOUNT_TITLE` and `BANK_ACCOUNT_NUMBER` settings. Use HTTPS for clipboard access on the web.
+
+Test with a paid session and a sample PNG or JPEG up to 4 MB. Pay later leaves the existing 30-minute hold in place. Submitting a receipt pauses expiry. Open the reviewer's notification and match the reference and amount against the bank statement before approving. Rejection allows 30 minutes to submit a correction. In-app notifications persist even when Firebase push delivery is disabled.
 
 ## Checks
 

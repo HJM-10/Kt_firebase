@@ -1,11 +1,15 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import '../services/api_errors.dart';
 import '../services/live_refresh.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/payment_service.dart';
+import 'bank_settings_screen.dart';
 
 class PaymentsScreen extends StatefulWidget {
-  const PaymentsScreen({super.key, this.admin = false});
+  const PaymentsScreen({super.key, this.admin = false, this.paymentId});
+  final int? paymentId;
   final bool admin;
   @override
   State<PaymentsScreen> createState() => _PaymentsScreenState();
@@ -19,11 +23,67 @@ class _PaymentsScreenState extends State<PaymentsScreen>
   Future<void> refreshForLiveUpdates() => load();
   List<dynamic> payments = [];
   bool loading = true;
+  bool canReview = false;
   String? error;
   @override
   void initState() {
     super.initState();
     load();
+  }
+
+  Future<void> review(Map p) async {
+    final id = p['id'], proofId = p['proofId'];
+    try {
+      final res = await ApiService().dio.get<List<int>>(
+          '/payments/$id/proof/$proofId',
+          options: Options(responseType: ResponseType.bytes));
+      if (!mounted) return;
+      final bytes = Uint8List.fromList(res.data!);
+      final accept = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+                  title: Text('PAY-$id · ${p['currency']} ${p['amount']}'),
+                  content: SingleChildScrollView(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(p['user']?['name'] ?? 'Customer'),
+                    SizedBox(
+                        width: 320,
+                        height: 300,
+                        child: InteractiveViewer(
+                            maxScale: 6, child: Image.memory(bytes))),
+                    if (p['status'] == 'PENDING')
+                      const Text(
+                          'Verify the deposit, reference and amount in your bank account before confirming.'),
+                  ])),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(dialog),
+                        child: const Text('Close')),
+                    if (p['status'] == 'PENDING') ...[
+                      TextButton(
+                          onPressed: () => Navigator.pop(dialog, false),
+                          child: const Text('Reject receipt')),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(dialog, true),
+                          child: const Text('Confirm payment')),
+                    ]
+                  ]));
+      if (accept == null || !mounted) return;
+      if (accept) {
+        await ApiService().dio.post('/payments/confirm',
+            data: {'paymentId': id, 'verifiedProofId': proofId});
+      } else {
+        await ApiService()
+            .dio
+            .post('/payments/$id/reject', data: {'proofId': proofId});
+      }
+      if (mounted) await load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
+    }
   }
 
   Future<void> load() async {
@@ -33,7 +93,11 @@ class _PaymentsScreenState extends State<PaymentsScreen>
           .get(widget.admin ? '/payments' : '/payments/my');
       if (mounted) {
         setState(() {
-          payments = r.data['data'];
+          payments = (r.data['data'] as List)
+              .where((p) =>
+                  widget.paymentId == null || p['id'] == widget.paymentId)
+              .toList();
+          canReview = r.data['canReview'] == true;
           error = null;
         });
       }
@@ -143,7 +207,16 @@ class _PaymentsScreenState extends State<PaymentsScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Payments and invoices')),
+      appBar: AppBar(title: const Text('Payments and invoices'), actions: [
+        if (widget.admin)
+          IconButton(
+              tooltip: 'Bank details',
+              icon: const Icon(Icons.account_balance_outlined),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const BankSettingsScreen()))),
+      ]),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -163,6 +236,16 @@ class _PaymentsScreenState extends State<PaymentsScreen>
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold)),
                               Text('${p['purpose']} · ${p['status']}'),
+                              if (widget.admin)
+                                Text(p['user']?['name'] ?? 'Customer'),
+                              if (p['proofId'] != null)
+                                Text(p['status'] == 'PENDING'
+                                    ? 'Awaiting transfer review'
+                                    : 'Bank transfer')
+                              else if (p['rejectedAt'] != null &&
+                                  p['status'] == 'PENDING')
+                                const Text(
+                                    'Receipt rejected. Submit a corrected receipt.'),
                               if (p['expiresAt'] != null &&
                                   p['status'] == 'PENDING')
                                 Text(
@@ -186,15 +269,23 @@ class _PaymentsScreenState extends State<PaymentsScreen>
                                 TextButton(
                                     onPressed: () => invoice(p['id']),
                                     child: const Text('Invoice')),
-                                if (p['status'] == 'PENDING')
+                                if (widget.admin &&
+                                    canReview &&
+                                    p['proofId'] != null)
+                                  TextButton(
+                                      onPressed: () => review(p),
+                                      child: const Text('View receipt')),
+                                if (p['status'] == 'PENDING' &&
+                                    p['proofId'] == null)
                                   TextButton(
                                       onPressed: () async {
                                         if (widget.admin) {
                                           await cash(p['id']);
                                         } else {
                                           try {
+                                            if (!context.mounted) return;
                                             await PaymentService.checkout(
-                                                p['id']);
+                                                context, p['id']);
                                           } catch (_) {
                                             if (context.mounted) {
                                               ScaffoldMessenger.of(context)
@@ -207,7 +298,7 @@ class _PaymentsScreenState extends State<PaymentsScreen>
                                       },
                                       child: Text(widget.admin
                                           ? 'Record cash'
-                                          : 'Pay online'))
+                                          : 'Bank transfer'))
                               ])
                             ])))),
               ])));

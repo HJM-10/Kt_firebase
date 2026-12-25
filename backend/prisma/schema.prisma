@@ -204,7 +204,21 @@ model Booking {
 
 // ─── Payment ─────────────────────────────────────────────────────────────────
 
+model TransferProof {
+  id         Int      @id @default(autoincrement())
+  paymentId  Int
+  payment    Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  image      Bytes    @db.MediumBlob
+  createdAt  DateTime @default(now())
+  reviewedBy Int?
+  reviewedAt DateTime?
+  accepted   Boolean?
+}
+
 model Payment {
+  proofs TransferProof[]
+  proofId Int?
+  rejectedAt DateTime?
   id                    Int            @id @default(autoincrement())
   userId                Int
   user                  User           @relation(fields: [userId], references: [id])
@@ -494,3 +508,12 @@ model Notification {
   createdAt DateTime @default(now())
 }
 
+
+model TransferAccount {
+  id        Int      @id
+  bank      String
+  title     String
+  account   String
+  updatedBy Int
+  updatedAt DateTime @updatedAt
+}

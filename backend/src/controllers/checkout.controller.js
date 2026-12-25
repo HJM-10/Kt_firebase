@@ -30,44 +30,7 @@ async function settle(session) {
   emitChange();
 }
 
-async function checkout(req, res, next) {
-  try {
-    const id = Number(req.body.paymentId);
-    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: 'Valid paymentId required' });
-    const payment = await prisma.payment.findUnique({ where: { id } });
-    if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
-    if (payment.userId !== req.user.id) return res.status(403).json({ success: false, message: 'Not authorized' });
-    if (payment.status !== 'PENDING') return res.status(409).json({ success: false, message: 'Payment is not pending' });
-    if (payment.amount <= 0) return res.status(400).json({ success: false, message: 'No payment is due' });
-    if (!process.env.STRIPE_WEBHOOK_SECRET) return res.status(503).json({ success: false, message: 'Verified online payments are not configured. Contact arena staff to pay in person.' });
-    if (payment.bookingId) {
-      const booking = await prisma.booking.findUnique({ where: { id: payment.bookingId } });
-      if (!booking || booking.status !== 'PENDING_PAYMENT') return res.status(409).json({ success: false, message: 'Booking no longer awaits payment' });
-    }
-    const origin = process.env.PUBLIC_API_URL || 'http://localhost:5000';
-    const session = await transaction(async tx => {
-      await tx.payment.update({ where: { id }, data: { updatedAt: new Date() } });
-      const current = await tx.payment.findUnique({ where: { id } });
-      await assertPayable(tx, current);
-      if (current.stripeCheckoutSessionId) {
-        const previous = await getStripe().checkout.sessions.retrieve(current.stripeCheckoutSessionId);
-        if (previous.status !== 'open') throw Object.assign(new Error('Checkout completed or expired; refresh your payments'), { status: 409 });
-        return previous;
-      }
-      const created = await getStripe().checkout.sessions.create({
-      mode: 'payment',
-      client_reference_id: String(id), metadata: { paymentId: String(id) },
-      payment_intent_data: { metadata: { paymentId: String(id) } },
-      line_items: [{ price_data: { currency: payment.currency.toLowerCase(), unit_amount: Math.round(payment.amount * 100), product_data: { name: `Smart Sports Hub ${payment.purpose.replaceAll('_', ' ')} #${id}` } }, quantity: 1 }],
-      success_url: `${origin}/api/payments/return?status=success`,
-      cancel_url: `${origin}/api/payments/return?status=cancelled`,
-    }, { idempotencyKey: `checkout-${id}` });
-      await tx.payment.update({ where: { id }, data: { stripeCheckoutSessionId: created.id } });
-      return created;
-    }, { timeout: 20000 });
-    res.json({ success: true, data: { url: session.url } });
-  } catch (error) { next(error); }
-}
+const { checkout } = require('./transfer.controller');
 
 async function webhook(req, res) {
   let event;

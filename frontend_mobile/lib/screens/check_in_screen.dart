@@ -1,3 +1,4 @@
+import '../utils/membership.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -309,6 +310,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                 .headlineSmall
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
+                        Text(membershipLabel(user)),
                         Text('Booking #${booking['id']}',
                             style: TextStyle(color: colors.onSurfaceVariant)),
                         if (venue?['name'] != null) ...[

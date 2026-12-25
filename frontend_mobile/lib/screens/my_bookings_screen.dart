@@ -251,7 +251,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                                   if (mounted) _fetch();
                                                 },
                                           child: const Text('Reschedule')),
-                                    if (pending && b['payment'] != null)
+                                    if (pending &&
+                                        b['payment']?['proofId'] != null)
+                                      const Text('Awaiting transfer review')
+                                    else if (pending && b['payment'] != null)
                                       ElevatedButton(
                                           onPressed: busy
                                               ? null
@@ -260,7 +263,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                                       () => _busy.add(b['id']));
                                                   try {
                                                     await PaymentService
-                                                        .checkout(
+                                                        .checkout(context,
                                                             b['payment']['id']);
                                                   } catch (_) {
                                                     if (context.mounted) {

@@ -14,6 +14,7 @@ async function cancelPayment(tx, payment) {
   // All lifecycle operations lock payment first, then its reservation.
   await tx.payment.update({ where: { id: payment.id }, data: { updatedAt: new Date() } });
   const current = await tx.payment.findUnique({ where: { id: payment.id } });
+  if (current.status === 'PENDING' && current.proofId) throw fail('Transfer under review. Confirm or reject the receipt before cancellation.');
   if (current.status === 'PAID') await queueRefund(tx, current);
   if (current.status === 'PENDING') await tx.payment.update({ where: { id: current.id }, data: { status: 'FAILED' } });
 }

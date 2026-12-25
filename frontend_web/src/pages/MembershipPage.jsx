@@ -43,7 +43,7 @@ export default function MembershipPage() {
 
     <p className="text-muted">Renewals add one year to your current expiry. Upgrades cost the full annual price and begin a new year when paid. Your current benefits stay active until payment.</p>
 
-    {!!membership?.history?.length && <div className="card mt-24"><h2>Membership history</h2>{membership.history.map(h => <p key={h.id}>{h.kind} · {h.tier} · {h.payment?.status || h.status} · {new Date(h.createdAt).toLocaleDateString()}{h.endDate && ` · Until ${new Date(h.endDate).toLocaleDateString()}`}{h.status === 'PENDING' && h.payment?.status === 'PENDING' && <button className="btn btn-secondary" onClick={() => setPayment({paymentId: h.payment.id, amount: h.payment.amount})}>Complete payment</button>}</p>)}</div>}
+    {!!membership?.history?.length && <div className="card mt-24"><h2>Membership history</h2>{membership.history.map(h => <p key={h.id}>{h.kind} · {h.tier} · {h.payment?.proofId && h.payment.status === 'PENDING' ? 'Awaiting review' : h.payment?.status || h.status} · {new Date(h.createdAt).toLocaleDateString()}{h.endDate && ` · Until ${new Date(h.endDate).toLocaleDateString()}`}{h.status === 'PENDING' && h.payment?.status === 'PENDING' && !h.payment.proofId && <button className="btn btn-secondary" onClick={() => setPayment({paymentId: h.payment.id, amount: h.payment.amount})}>Complete payment</button>}</p>)}</div>}
 
     <PaymentModal isOpen={!!payment} {...payment} onClose={() => setPayment(null)} /></div>;
 

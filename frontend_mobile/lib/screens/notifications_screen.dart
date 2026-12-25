@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/live_refresh.dart';
+import 'payments_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -29,7 +30,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
   Future<void> _fetchNotifications() async {
     try {
-      final res = await _apiService.dio.get('/notifications', queryParameters: {'page': _page});
+      final res = await _apiService.dio
+          .get('/notifications', queryParameters: {'page': _page});
       if (!mounted) return;
       setState(() {
         _notifications = res.data['data'];
@@ -60,19 +62,51 @@ class _NotificationsScreenState extends State<NotificationsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: _fetchNotifications, icon: const Icon(Icons.refresh))]),
-        bottomNavigationBar: SafeArea(child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          TextButton(onPressed: _page == 1 ? null : () { setState(() => _page--); _fetchNotifications(); }, child: const Text('Previous')),
-          Text('Page $_page'),
-          TextButton(onPressed: !_hasMore ? null : () { setState(() => _page++); _fetchNotifications(); }, child: const Text('Next')),
-        ])),
+        appBar: AppBar(title: const Text('Notifications'), actions: [
+          IconButton(
+              onPressed: _fetchNotifications, icon: const Icon(Icons.refresh))
+        ]),
+        bottomNavigationBar: SafeArea(
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+              TextButton(
+                  onPressed: _page == 1
+                      ? null
+                      : () {
+                          setState(() => _page--);
+                          _fetchNotifications();
+                        },
+                  child: const Text('Previous')),
+              Text('Page $_page'),
+              TextButton(
+                  onPressed: !_hasMore
+                      ? null
+                      : () {
+                          setState(() => _page++);
+                          _fetchNotifications();
+                        },
+                  child: const Text('Next')),
+            ])),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : ListView.builder(
                 itemCount: _notifications.length,
                 itemBuilder: (context, index) {
                   final n = _notifications[index];
+                  final data = n['data'];
+                  final transfer = data is Map &&
+                      data['proofId'] is int &&
+                      data['paymentId'] is int;
                   return ListTile(
+                    trailing: transfer ? const Icon(Icons.chevron_right) : null,
+                    onTap: transfer
+                        ? () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => PaymentsScreen(
+                                    admin: true, paymentId: data['paymentId'])))
+                        : null,
                     leading:
                         const CircleAvatar(child: Icon(Icons.notifications)),
                     title: Text(n['title'],

@@ -1,0 +1,8 @@
+CREATE TABLE `TransferAccount` (
+  `id` INTEGER NOT NULL PRIMARY KEY,
+  `bank` VARCHAR(191) NOT NULL,
+  `title` VARCHAR(191) NOT NULL,
+  `account` VARCHAR(191) NOT NULL,
+  `updatedBy` INTEGER NOT NULL,
+  `updatedAt` DATETIME(3) NOT NULL
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

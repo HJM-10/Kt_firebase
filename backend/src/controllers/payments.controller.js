@@ -25,15 +25,18 @@ const confirmPayment = async (req, res) => {
       const booking = await prisma.booking.findUnique({ where: { id: payment.bookingId } });
       if (!booking || booking.status !== 'PENDING_PAYMENT') return res.status(409).json({ success: false, message: 'Booking is no longer awaiting payment' });
     }
-    if (payment.status === 'PAID') return res.status(400).json({ success: false, message: 'Payment already processed' });
-    
-    if (req.body.receivedInPerson !== true) return res.status(400).json({ success: false, message: 'Explicit confirmation of money received in person is required' });
-    if (payment.stripePaymentIntentId && !payment.stripePaymentIntentId.startsWith('pi_dummy_')) return res.status(409).json({ success: false, message: 'Online payments must be reconciled with the provider' });
+    const transfer = !!payment.proofId;
+    if (transfer && !await require('./transfer.controller').canReview(req.user))
+      return res.status(403).json({ success: false, message: 'Super admin access required' });
+    if (transfer ? req.body.verifiedProofId !== payment.proofId : req.body.receivedInPerson !== true || req.body.verifiedProofId != null)
+      return res.status(409).json({ success: false, message: 'Review the current payment method and confirm receipt' });
+    if (payment.stripeCheckoutSessionId || payment.stripePaymentIntentId && !payment.stripePaymentIntentId.startsWith('pi_dummy_')) return res.status(409).json({ success: false, message: 'Online payments must be reconciled with the provider' });
     const updatedPayment = await transaction(async tx => {
       await tx.payment.update({ where: { id: payment.id }, data: { updatedAt: new Date() } });
       await assertPayable(tx, await tx.payment.findUnique({ where: { id: payment.id } }));
-      const claimed = await tx.payment.updateMany({ where: { id: payment.id, status: 'PENDING' }, data: { status: 'PAID', paidAt: new Date(), stripePaymentIntentId: null, stripeClientSecret: null } });
+      const claimed = await tx.payment.updateMany({ where: { id: payment.id, status: 'PENDING', proofId: payment.proofId ?? null }, data: { status: 'PAID', rejectedAt: null, paidAt: new Date(), stripePaymentIntentId: null, stripeClientSecret: null } });
       if (!claimed.count) throw Object.assign(new Error('Payment changed; refresh and retry'), { status: 409 });
+      if (transfer) await tx.transferProof.update({ where: { id: payment.proofId }, data: { reviewedAt: new Date(), reviewedBy: req.user.id, accepted: true } });
       if (payment.bookingId) {
         const changed = await tx.booking.updateMany({ where: { id: payment.bookingId, status: 'PENDING_PAYMENT' }, data: { status: 'CONFIRMED' } });
         if (!changed.count) throw Object.assign(new Error('Booking changed; refresh and retry'), { status: 409 });
@@ -88,7 +91,7 @@ const getAllPayments = async (req, res) => {
       },
       orderBy: { createdAt: 'desc' }
     });
-    res.json({ success: true, data: payments });
+    res.json({ success: true, data: payments, canReview: await require('./transfer.controller').canReview(req.user) });
   } catch (err) {
     console.error(err);
     handleError(err, req, res);

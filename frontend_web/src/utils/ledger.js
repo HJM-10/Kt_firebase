@@ -3,6 +3,7 @@ export function paymentDay(payment) {
   return Number.isFinite(+value) ? new Date(+value + 5 * 3600000).toISOString().slice(0, 10) : '';
 }
 export function paymentMethod(payment) {
+  if (payment.proofId) return "Bank transfer";
   if (payment.stripeCheckoutSessionId || payment.stripePaymentIntentId && !payment.stripePaymentIntentId.startsWith('pi_dummy_')) return 'Online';
   return ['PAID', 'REFUNDED'].includes(payment.status) ? 'No online reference' : 'Not yet recorded';
 }

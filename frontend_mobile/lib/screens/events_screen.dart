@@ -106,7 +106,9 @@ class _EventsScreenState extends State<EventsScreen>
         if (res.data['data']?['paymentId'] != null) {
           feedback = 'Registration saved. Payment is pending until verified.';
           try {
-            await PaymentService.checkout(res.data['data']['paymentId']);
+            if (!mounted) return;
+            await PaymentService.checkout(
+                context, res.data['data']['paymentId']);
           } catch (_) {
             feedback =
                 'Registration saved. Online checkout is unavailable; contact staff to pay before the hold expires.';

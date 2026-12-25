@@ -155,10 +155,8 @@ class _SlotsScreenState extends State<SlotsScreen> {
       final record = response.data['data'];
       // The server decides the final amount, promotion and payment status.
       if ((record['finalPrice'] as num) > 0) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content:
-                Text('Reservation created. Complete payment to confirm.')));
-        await PaymentService.checkout(record['paymentId']);
+        await PaymentService.afterBooking(context, record);
+        return;
       } else {
         await load();
         if (!mounted) return;
@@ -178,10 +176,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
                   ],
                 ));
       }
-      if (mounted) {
-        setState(() => _selectedId = null);
-        await load();
-      }
+      if (mounted) Navigator.popUntil(context, (route) => route.isFirst);
     } catch (e) {
       final String message = e is DioException &&
               e.response?.data is Map &&

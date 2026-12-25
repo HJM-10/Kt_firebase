@@ -7,6 +7,12 @@ router.get('/return', (req, res) => res.type('text').send('Return to Smart Sport
 router.use(authenticate);
 router.post('/checkout', require('../controllers/checkout.controller').checkout);
 
+const transfer = require('../controllers/transfer.controller');
+router.get('/bank', requireAdmin, transfer.getBank);
+router.put('/bank', requireAdmin, transfer.saveBank);
+router.post('/:id/proof', express.raw({ type: ['image/jpeg', 'image/png'], limit: '4mb' }), transfer.upload);
+router.get('/:id/proof/:proofId', requireAdmin, transfer.view);
+router.post('/:id/reject', requireAdmin, transfer.reject);
 router.post('/initiate', initiatePayment);
 router.post('/confirm', requireAdmin, confirmPayment);
 router.post('/:id/reconcile', requireAdmin, require('../controllers/checkout.controller').reconcile);
